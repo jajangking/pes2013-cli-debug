@@ -60,12 +60,15 @@ public final class CliCore {
     public static String help() {
         return NAME + " " + VERSION + " - agent-native CLI (CLI-Anything style)\n\n"
                 + "Penemuan (tanpa efek samping):\n"
-                + "  schema | detect | version | help\n\n"
+                + "  schema | detect | version | help | perf | gpu\n\n"
                 + "Kontrol:\n"
                 + "  init | dump | get <key> | set <key> <value>\n"
                 + "  fps <30|45|60|90|120> | fg <0|1> | stats <0|1>\n"
-                + "  res <lebar> <tinggi> | scale <0..4> | quality <0..2>\n"
-                + "  lang <index> | log [jumlah] | restart\n"
+                + "  resolution <360|480|540|720|900|1080|2k|4k>\n"
+                + "  scale <0..3> (100/85/75/66%) | fsr <0|1> | sharp <0..3>\n"
+                + "  frameskip <0|1> | vsync <0|1> | driver <system|nama>\n"
+                + "  quality <0..2> | lang <index> | log [jumlah] | restart\n"
+                + "  profile <perf|balanced|quality>\n"
                 + "  fixfps | debuggable\n\n"
                 + "Output mesin: awali perintah dengan --json\n"
                 + "Contoh ADB:\n"
@@ -78,7 +81,7 @@ public final class CliCore {
         return "{\"name\":\"" + NAME + "\",\"version\":\"" + VERSION + "\","
                 + "\"description\":\"Agent-native CLI for PES 2013 Moderno (Android)\","
                 + "\"json_flag\":\"--json\",\"repl\":true,"
-                + "\"discovery\":[\"schema\",\"detect\",\"version\",\"help\"],"
+                + "\"discovery\":[\"schema\",\"detect\",\"version\",\"help\",\"perf\",\"gpu\"],"
                 + "\"commands\":["
                 + "{\"cmd\":\"schema\",\"desc\":\"JSON capability map\"},"
                 + "{\"cmd\":\"detect\",\"desc\":\"Connectivity/state check, no side effects\"},"
@@ -90,7 +93,17 @@ public final class CliCore {
                 + "{\"cmd\":\"fps <30|45|60|90|120>\",\"desc\":\"Set target FPS index\"},"
                 + "{\"cmd\":\"fg <0|1>\",\"desc\":\"Toggle frame generation\"},"
                 + "{\"cmd\":\"stats <0|1>\",\"desc\":\"Toggle stats overlay\"},"
-                + "{\"cmd\":\"res <w> <h>\",\"desc\":\"Set render resolution\"},"
+                + "{\"cmd\":\"perf\",\"desc\":\"Last real FPS from native log\"},"
+                + "{\"cmd\":\"gpu\",\"desc\":\"Detected GPU name\"},"
+                + "{\"cmd\":\"resolution <name>\",\"desc\":\"360/480/540/720/900/1080/2k/4k\"},"
+                + "{\"cmd\":\"scale <0..3>\",\"desc\":\"3D scale 100/85/75/66 percent\"},"
+                + "{\"cmd\":\"fsr <0|1>\",\"desc\":\"FSR upscaler\"},"
+                + "{\"cmd\":\"sharp <0..3>\",\"desc\":\"Sharpness 0/0.25/0.5/0.85\"},"
+                + "{\"cmd\":\"frameskip <0|1>\",\"desc\":\"Frame skip\"},"
+                + "{\"cmd\":\"vsync <0|1>\",\"desc\":\"Wait for VSync\"},"
+                + "{\"cmd\":\"driver <name>\",\"desc\":\"GPU driver (system = default)\"},"
+                + "{\"cmd\":\"profile <perf|balanced|quality>\",\"desc\":\"Apply performance preset\"},"
+                + "{\"cmd\":\"res <w> <h>\",\"desc\":\"Set render resolution (overwritten on launch)\"},"
                 + "{\"cmd\":\"scale <0..4>\",\"desc\":\"Set 3D render scale\"},"
                 + "{\"cmd\":\"quality <0..2>\",\"desc\":\"Set quality\"},"
                 + "{\"cmd\":\"lang <index>\",\"desc\":\"Set language index\"},"
@@ -116,6 +129,93 @@ public final class CliCore {
                 + "\"fps_target\":" + fps + ","
                 + "\"framegen\":" + p.getInt("menu_framegen_pes1", 0) + ","
                 + "\"stats\":" + p.getBoolean("menu_stats", true) + "}";
+    }
+
+    private static File nativeLog(Context ctx) {
+        File dir = ctx.getExternalFilesDir(null);
+        if (dir == null || !dir.isDirectory()) {
+            return null;
+        }
+        File[] files = dir.listFiles();
+        File best = null;
+        if (files != null) {
+            for (File f : files) {
+                if (f.isFile() && f.getName().startsWith("pc32_") && f.getName().endsWith(".log")) {
+                    if (best == null || f.lastModified() > best.lastModified()) {
+                        best = f;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    public static String perf(Context ctx) {
+        File f = nativeLog(ctx);
+        if (f == null || !f.isFile()) {
+            return "log tidak ditemukan";
+        }
+        try {
+            BufferedReader r = new BufferedReader(new FileReader(f));
+            String ln;
+            String last = null;
+            while ((ln = r.readLine()) != null) {
+                if (ln.contains("amostra:")) {
+                    last = ln;
+                }
+            }
+            r.close();
+            if (last == null) {
+                return "belum ada sampel FPS";
+            }
+            String[] t = last.split("\\s+");
+            String real = "?", game = "?", present = "?", fg = "?";
+            for (int i = 0; i + 1 < t.length; i++) {
+                if (t[i].equals("FPS")) {
+                    real = t[i + 1];
+                } else if (t[i].equals("jogo")) {
+                    game = t[i + 1];
+                } else if (t[i].equals("apresentacao")) {
+                    present = t[i + 1];
+                } else if (t[i].equals("FG")) {
+                    fg = t[i + 1];
+                }
+            }
+            return "real=" + real + " game=" + game + " present=" + present
+                    + " fg=" + fg + "\n" + last;
+        } catch (Throwable t) {
+            return "ERR: " + t;
+        }
+    }
+
+    public static String gpuName(Context ctx) {
+        File dir = ctx.getExternalFilesDir(null);
+        File f = dir == null ? null : new File(dir, "gpu_caps.txt");
+        String s = f == null ? null : readKey(f, "name=");
+        if (s == null) {
+            s = readKey(new File(ctx.getFilesDir(), "gpu_nome.txt"), "");
+        }
+        return s == null ? "(tidak terdeteksi)" : s;
+    }
+
+    private static String readKey(File f, String prefix) {
+        if (!f.isFile()) {
+            return null;
+        }
+        try {
+            BufferedReader r = new BufferedReader(new FileReader(f));
+            String ln;
+            while ((ln = r.readLine()) != null) {
+                if (ln.startsWith(prefix) && ln.length() > prefix.length()) {
+                    r.close();
+                    return ln.substring(prefix.length()).trim();
+                }
+            }
+            r.close();
+        } catch (Throwable t) {
+            return null;
+        }
+        return null;
     }
 
     public static void writeResult(Context c, String s) {
@@ -172,6 +272,12 @@ public final class CliCore {
             }
             if (cmd.equals("detect")) {
                 return detect(ctx);
+            }
+            if (cmd.equals("perf") || cmd.equals("fps-now")) {
+                return perf(ctx);
+            }
+            if (cmd.equals("gpu")) {
+                return gpuName(ctx);
             }
             if (cmd.equals("version")) {
                 return NAME + " " + VERSION;
@@ -249,6 +355,94 @@ public final class CliCore {
                 e.apply();
                 return "set " + key + " = " + val;
             }
+            if (cmd.equals("resolution")) {
+                String[] names = {"360", "480", "540", "720", "900", "1080", "2k", "4k"};
+                if (a.length < 2) {
+                    return "usage: resolution <360|480|540|720|900|1080|2k|4k>";
+                }
+                for (int i = 0; i < names.length; i++) {
+                    if (names[i].equalsIgnoreCase(a[1])) {
+                        e.putInt("menu_resolution_pes5", i);
+                        e.apply();
+                        return "menu_resolution_pes5 = " + i + " (" + names[i] + ")";
+                    }
+                }
+                return "resolusi harus: 360 480 540 720 900 1080 2k 4k";
+            }
+            if (cmd.equals("fsr")) {
+                if (a.length < 2) {
+                    return "usage: fsr <0|1>";
+                }
+                e.putInt("menu_ampliar_pes1", "1".equals(a[1]) ? 1 : 0);
+                e.apply();
+                return "menu_ampliar_pes1 = " + ("1".equals(a[1]) ? 1 : 0);
+            }
+            if (cmd.equals("sharp")) {
+                if (a.length < 2) {
+                    return "usage: sharp <0..3>";
+                }
+                int v = Math.max(0, Math.min(3, Integer.parseInt(a[1])));
+                e.putInt("menu_sharpness_pes2", v);
+                e.apply();
+                return "menu_sharpness_pes2 = " + v;
+            }
+            if (cmd.equals("frameskip")) {
+                if (a.length < 2) {
+                    return "usage: frameskip <0|1>";
+                }
+                e.putInt("pes_frame_skip", "1".equals(a[1]) ? 1 : 0);
+                e.apply();
+                return "pes_frame_skip = " + ("1".equals(a[1]) ? 1 : 0);
+            }
+            if (cmd.equals("vsync")) {
+                if (a.length < 2) {
+                    return "usage: vsync <0|1>";
+                }
+                e.putInt("pes_vsync", "1".equals(a[1]) ? 1 : 0);
+                e.apply();
+                return "pes_vsync = " + ("1".equals(a[1]) ? 1 : 0);
+            }
+            if (cmd.equals("driver")) {
+                if (a.length < 2) {
+                    return "usage: driver <system|nama_folder_driver>";
+                }
+                String v = a[1];
+                if (v.equalsIgnoreCase("system") || v.equalsIgnoreCase("sistem")) {
+                    v = "";
+                }
+                e.putString("gpu_driver", v);
+                e.apply();
+                return "gpu_driver = " + (v.length() == 0 ? "(sistem)" : v);
+            }
+            if (cmd.equals("profile")) {
+                if (a.length < 2) {
+                    return "usage: profile <perf|balanced|quality>";
+                }
+                String m = a[1].toLowerCase();
+                int res, scale, fsr, sharp, quality, fpsIdx, fg, vsync;
+                if (m.equals("perf") || m.equals("performance")) {
+                    res = 2; scale = 3; fsr = 1; sharp = 0; quality = 0; fpsIdx = 2; fg = 0; vsync = 0;
+                } else if (m.equals("quality") || m.equals("kualitas")) {
+                    res = 3; scale = 0; fsr = 0; sharp = 2; quality = 2; fpsIdx = 2; fg = 0; vsync = 1;
+                } else if (m.equals("balanced") || m.equals("seimbang")) {
+                    res = 3; scale = 2; fsr = 1; sharp = 1; quality = 1; fpsIdx = 2; fg = 0; vsync = 1;
+                } else {
+                    return "profile harus: perf | balanced | quality";
+                }
+                e.putInt("menu_resolution_pes5", res);
+                e.putInt("menu_render_scale_pes", scale);
+                e.putInt("menu_ampliar_pes1", fsr);
+                e.putInt("menu_sharpness_pes2", sharp);
+                e.putInt("pes_quality", quality);
+                e.putInt("menu_fps_pes2", fpsIdx);
+                e.putInt("menu_framegen_pes1", fg);
+                e.putInt("pes_vsync", vsync);
+                e.putInt("pes_frame_skip", 0);
+                e.apply();
+                return "profil '" + m + "' diterapkan: res=" + res + " scale=" + scale
+                        + " fsr=" + fsr + " sharp=" + sharp + " quality=" + quality
+                        + " fps=60 framegen=0 vsync=" + vsync;
+            }
             if (cmd.equals("fps")) {
                 if (a.length < 2) {
                     return "usage: fps <30|45|60|90|120>";
@@ -317,8 +511,7 @@ public final class CliCore {
                 if (a.length > 1) {
                     n = Math.max(1, Math.min(200, Integer.parseInt(a[1])));
                 }
-                File dir = ctx.getExternalFilesDir(null);
-                File f = dir == null ? null : new File(dir, "pc32_002.log");
+                File f = nativeLog(ctx);
                 if (f == null || !f.isFile()) {
                     return "log tidak ditemukan";
                 }

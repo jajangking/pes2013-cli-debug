@@ -14,6 +14,9 @@ di TECNO LJ8k (Android 16) lewat ADB.
   `schema`, `detect`, `version`, `help`, `repl`, flag `--json`, dan perintah kontrol.
 - Tiga akses CLI: panel overlay in-app, broadcast ADB, dan Activity headless.
 - Tombol CLI overlay **disembunyikan default** sejak v5; muncul via broadcast `.UI show`.
+- **v6/v7:** perintah kualitas/performa (`resolution`, `scale`, `fsr`, `sharp`,
+  `frameskip`, `vsync`, `driver`, `profile`) dan `perf` untuk membaca FPS nyata dari log.
+- Profil `perf` menaikkan FPS asli dari ~30 menjadi **~61 FPS** (lihat `docs/PERFORMANCE_TUNING.md`).
 
 ## Isi repo
 
