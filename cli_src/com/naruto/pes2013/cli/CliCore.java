@@ -68,7 +68,7 @@ public final class CliCore {
                 + "  scale <0..3> (100/85/75/66%) | fsr <0|1> | sharp <0..3>\n"
                 + "  frameskip <0|1> | vsync <0|1> | driver <system|nama>\n"
                 + "  quality <0..2> | lang <index> | log [jumlah] | restart\n"
-                + "  profile <perf|balanced|quality>\n"
+                + "  profile <perf|hybrid|balanced|quality>\n"
                 + "  fixfps | debuggable\n\n"
                 + "Output mesin: awali perintah dengan --json\n"
                 + "Contoh ADB:\n"
@@ -102,7 +102,7 @@ public final class CliCore {
                 + "{\"cmd\":\"frameskip <0|1>\",\"desc\":\"Frame skip\"},"
                 + "{\"cmd\":\"vsync <0|1>\",\"desc\":\"Wait for VSync\"},"
                 + "{\"cmd\":\"driver <name>\",\"desc\":\"GPU driver (system = default)\"},"
-                + "{\"cmd\":\"profile <perf|balanced|quality>\",\"desc\":\"Apply performance preset\"},"
+                + "{\"cmd\":\"profile <perf|hybrid|balanced|quality>\",\"desc\":\"Apply performance preset\"},"
                 + "{\"cmd\":\"res <w> <h>\",\"desc\":\"Set render resolution (overwritten on launch)\"},"
                 + "{\"cmd\":\"scale <0..4>\",\"desc\":\"Set 3D render scale\"},"
                 + "{\"cmd\":\"quality <0..2>\",\"desc\":\"Set quality\"},"
@@ -416,18 +416,20 @@ public final class CliCore {
             }
             if (cmd.equals("profile")) {
                 if (a.length < 2) {
-                    return "usage: profile <perf|balanced|quality>";
+                    return "usage: profile <perf|hybrid|balanced|quality>";
                 }
                 String m = a[1].toLowerCase();
                 int res, scale, fsr, sharp, quality, fpsIdx, fg, vsync;
                 if (m.equals("perf") || m.equals("performance")) {
                     res = 2; scale = 3; fsr = 1; sharp = 0; quality = 0; fpsIdx = 2; fg = 0; vsync = 0;
+                } else if (m.equals("hybrid")) {
+                    res = 3; scale = 3; fsr = 1; sharp = 1; quality = 1; fpsIdx = 2; fg = 0; vsync = 0;
                 } else if (m.equals("quality") || m.equals("kualitas")) {
                     res = 3; scale = 0; fsr = 0; sharp = 2; quality = 2; fpsIdx = 2; fg = 0; vsync = 1;
                 } else if (m.equals("balanced") || m.equals("seimbang")) {
                     res = 3; scale = 2; fsr = 1; sharp = 1; quality = 1; fpsIdx = 2; fg = 0; vsync = 1;
                 } else {
-                    return "profile harus: perf | balanced | quality";
+                    return "profile harus: perf | hybrid | balanced | quality";
                 }
                 e.putInt("menu_resolution_pes5", res);
                 e.putInt("menu_render_scale_pes", scale);

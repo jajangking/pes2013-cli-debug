@@ -16,7 +16,9 @@ di TECNO LJ8k (Android 16) lewat ADB.
 - Tombol CLI overlay **disembunyikan default** sejak v5; muncul via broadcast `.UI show`.
 - **v6/v7:** perintah kualitas/performa (`resolution`, `scale`, `fsr`, `sharp`,
   `frameskip`, `vsync`, `driver`, `profile`) dan `perf` untuk membaca FPS nyata dari log.
-- Profil `perf` menaikkan FPS asli dari ~30 menjadi **~61 FPS** (lihat `docs/PERFORMANCE_TUNING.md`).
+- Profil `perf` menaikkan FPS asli dari ~30 menjadi **~61 FPS**.
+- **v8:** profil `hybrid` (720p + 66% + FSR) — benchmark terbaik: **~59,6 FPS rata-rata**,
+  93% sampel ≥55 FPS, gambar lebih tajam dari `perf` (lihat `docs/PERFORMANCE_TUNING.md`).
 
 ## Isi repo
 
