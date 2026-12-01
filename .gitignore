@@ -1,0 +1,9 @@
+*.apk
+*.jks
+*.keystore
+*.zip
+device_backup/
+base.apk
+*.log
+*.png
+__pycache__/

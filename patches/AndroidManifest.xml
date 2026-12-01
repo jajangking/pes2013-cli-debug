@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="35" android:compileSdkVersionCodename="15" android:installLocation="auto" package="com.naruto.pes2013.moderno" platformBuildVersionCode="35" platformBuildVersionName="15">
+    <uses-feature android:name="android.hardware.vulkan.version" android:required="true" android:version="0x401000"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
+    <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:minSdkVersion="30" android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <queries>
+        <package android:name="com.naruto.pes2013"/>
+    </queries>
+    <uses-permission android:maxSdkVersion="32" android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:maxSdkVersion="29" android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <application android:allowBackup="false" android:allowNativeHeapPointerTagging="false" android:appCategory="game" android:debuggable="true" android:extractNativeLibs="true" android:hardwareAccelerated="true" android:icon="@mipmap/ic_launcher_pes" android:isGame="true" android:label="PES 2013 DEP (CLI Debug)" android:largeHeap="true" android:requestLegacyExternalStorage="true" android:roundIcon="@mipmap/ic_launcher_pes" android:theme="@style/AppTheme">
+        <profileable android:shell="true"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.naruto.port.PesMediaFireActivity" android:screenOrientation="sensorLandscape"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.naruto.port.PesDataDownloadActivity" android:screenOrientation="sensorLandscape"/>
+        <meta-data android:name="android.game_mode_config" android:resource="@xml/game_mode_config"/>
+        <activity android:exported="true" android:label="PES 2013 DEP" android:name="com.naruto.port.LauncherActivity" android:screenOrientation="sensorLandscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:name="com.naruto.port.PesTouchTestActivity" android:screenOrientation="sensorLandscape"/>
+        <activity android:exported="false" android:label="PES 2013 DEP" android:name="com.naruto.port.ControllerMapActivity" android:screenOrientation="sensorLandscape"/>
+        <activity android:alwaysRetainTaskState="true" android:configChanges="locale|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|grammaticalGender|fontWeightAdjustment|fontScale" android:exported="true" android:label="PES 2013 DEP" android:launchMode="singleInstance" android:name="com.naruto.port.NarutoActivity" android:preferMinimalPostProcessing="true" android:process=":game" android:screenOrientation="sensorLandscape">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/>
+            </intent-filter>
+        </activity>
+        <provider android:authorities="com.naruto.pes2013.moderno.logs" android:exported="false" android:grantUriPermissions="true" android:name="com.naruto.port.LogProvider"/>
+        <activity android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize" android:exported="false" android:name="com.naruto.port.MxSeletorActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:excludeFromRecents="true" android:exported="true" android:name="com.naruto.pes2013.cli.CliActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <receiver android:exported="true" android:name="com.naruto.pes2013.cli.CliReceiver">
+            <intent-filter>
+                <action android:name="com.naruto.pes2013.cli.RUN"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:exported="true" android:name="com.naruto.pes2013.cli.CliReceiverGame" android:process=":game">
+            <intent-filter>
+                <action android:name="com.naruto.pes2013.cli.UI"/>
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
